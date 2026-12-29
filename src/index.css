@@ -1,0 +1,153 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cinzel", Georgia, serif;
+  --font-cond: "Barlow Condensed", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+
+  --color-sneaky: #1d9e8e;
+  --color-horde: #d97706;
+  --color-acrobat: #6366f1;
+  --color-titan: #dc4c3e;
+  --color-arena-dark: #0d1411;
+  --color-arena-mid: #16221c;
+  --color-arena-light: #1e2d25;
+  --color-brass: #d4a656;
+  --color-brass-dim: #8c6a32;
+  --color-ivory: #f5efe2;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100dvh;
+    width: 100vw;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+    font-family: var(--font-sans);
+    background-color: #0e1512;
+  }
+}
+
+/* Tactile arena stone/felt background */
+.arena-bg {
+  background:
+    radial-gradient(ellipse 90% 55% at 50% 42%, rgba(44, 68, 55, 0.72) 0%, rgba(19, 30, 25, 0.94) 62%, #0c120f 100%),
+    repeating-radial-gradient(circle at 20% 30%, rgba(255, 245, 215, 0.014) 0, rgba(255, 245, 215, 0.014) 1px, transparent 1px, transparent 5px);
+}
+
+.arena-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+}
+
+/* 3D card flip perspective */
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+/* Foil shimmer sweep on metallic cards */
+@keyframes foilSweep {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-22deg);
+  }
+}
+
+.card-foil::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.06) 38%,
+    rgba(255, 248, 220, 0.24) 50%,
+    rgba(255, 255, 255, 0.06) 62%,
+    transparent 80%
+  );
+  transform: translateX(-140%) skewX(-22deg);
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+.card-foil:hover::after {
+  animation: foilSweep 0.85s ease-out forwards;
+}
+
+/* Cost hex badge clip */
+.clip-hex {
+  clip-path: polygon(50% 0%, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%);
+}
+
+/* Golden crown pulse */
+@keyframes crownPulse {
+  0%, 100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 4px rgba(245, 197, 79, 0.55));
+  }
+  50% {
+    transform: scale(1.12);
+    filter: drop-shadow(0 0 10px rgba(251, 211, 95, 0.9));
+  }
+}
+
+.crown-pulse {
+  animation: crownPulse 2s ease-in-out infinite;
+}
+
+/* Subtle screen shake on Destroy */
+@keyframes destroyShake {
+  0%, 100% { transform: translate(0, 0); }
+  12% { transform: translate(-5px, 3px); }
+  25% { transform: translate(5px, -3px); }
+  38% { transform: translate(-4px, -2px); }
+  50% { transform: translate(4px, 2px); }
+  65% { transform: translate(-2px, 1px); }
+  80% { transform: translate(2px, -1px); }
+}
+
+.animate-shake {
+  animation: destroyShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* Metallic brushed bevel */
+.brass-frame {
+  background: linear-gradient(145deg, #ecc97b 0%, #c89843 45%, #8d6423 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 224, 0.55),
+    inset 0 -1px 2px rgba(40, 25, 5, 0.65),
+    0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+/* Scrollbar hiding for modals only */
+.modal-scroll {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212, 166, 86, 0.45) transparent;
+}
+.modal-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.modal-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(212, 166, 86, 0.45);
+  border-radius: 999px;
+}
