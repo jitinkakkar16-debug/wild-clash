@@ -29,6 +29,7 @@ interface CardViewProps {
   canSneakyMove?: boolean;
   sneakyMoved?: boolean;
   isCopy?: boolean;
+  needsEnergy?: number;
   popups?: FloatingPopup[];
   onClick?: () => void;
   onInspect?: () => void;
@@ -55,6 +56,7 @@ export const CardView: React.FC<CardViewProps> = ({
   canSneakyMove = false,
   sneakyMoved = false,
   isCopy = false,
+  needsEnergy,
   popups = [],
   onClick,
   onInspect,
@@ -282,8 +284,9 @@ export const CardView: React.FC<CardViewProps> = ({
       onClick={disabled ? undefined : onClick}
       onPointerDown={disabled ? undefined : onPointerDown}
       onContextMenu={onContextMenu}
+      title={needsEnergy !== undefined ? `Needs ${needsEnergy} Energy` : undefined}
       className={`relative perspective-1000 select-none ${
-        disabled ? 'opacity-50 grayscale-[0.35] cursor-not-allowed' : 'cursor-pointer'
+        disabled ? 'opacity-60 grayscale-[0.28] cursor-not-allowed' : 'cursor-pointer'
       } ${className}`}
     >
       <motion.div
@@ -294,6 +297,13 @@ export const CardView: React.FC<CardViewProps> = ({
         {cardInnerFront}
         {cardInnerBack}
       </motion.div>
+
+      {/* Subtle Needs X Energy micro-label for unplayable hand cards */}
+      {isHand && needsEnergy !== undefined && (
+        <div className="pointer-events-none absolute top-[44%] left-1/2 -translate-x-1/2 z-20 px-1.5 py-[1px] rounded-full bg-slate-950/90 border border-sky-400/50 text-sky-200 text-[7px] sm:text-[8px] font-bold whitespace-nowrap shadow">
+          Needs {needsEnergy} Energy
+        </div>
+      )}
 
       {/* Optional compact Inspect button (doesn't interfere with drag or click-to-play) */}
       {onInspect && !faceDown && (

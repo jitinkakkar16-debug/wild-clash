@@ -250,6 +250,7 @@ export const HandTray: React.FC<HandTrayProps> = ({
                       isCostReduced={cost < def.baseCost}
                       selected={isSelected}
                       disabled={isPlanning && !affordable}
+                      needsEnergy={isPlanning && !affordable ? cost : undefined}
                       onClick={() => onSelectHandCard(card)}
                       onInspect={() => onInspectHandCard(card)}
                       onContextMenu={(e) => {

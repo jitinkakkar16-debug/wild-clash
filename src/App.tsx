@@ -4,6 +4,7 @@ import {
   BookOpen,
   Crown,
   Gauge,
+  HelpCircle,
   Home,
   Trash2,
   Volume2,
@@ -47,6 +48,7 @@ import { DiscardModal } from './components/DiscardModal';
 import { CodexModal } from './components/CodexModal';
 import { StartingHandOverlay } from './components/StartingHandOverlay';
 import { CardInspectorModal } from './components/CardInspectorModal';
+import { TutorialModal } from './components/TutorialModal';
 import {
   CurtainOverlay,
   MatchEndOverlay,
@@ -54,6 +56,25 @@ import {
 } from './components/MatchOverlay';
 import { LocationIcon } from './components/AnimalEmblem';
 import { ANIMALS_BY_ID } from './data/animals';
+
+const TUTORIAL_STORAGE_KEY = 'wild_clash_tutorial_done';
+
+function readTutorialDone(): boolean {
+  try {
+    return window.localStorage.getItem(TUTORIAL_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeTutorialDone(done: boolean): void {
+  try {
+    if (done) window.localStorage.setItem(TUTORIAL_STORAGE_KEY, '1');
+    else window.localStorage.removeItem(TUTORIAL_STORAGE_KEY);
+  } catch {
+    // Ignore storage quota/privacy mode errors
+  }
+}
 
 interface DragPayload {
   source: 'hand' | 'board';
@@ -81,6 +102,8 @@ export function App() {
   const [pace, setPace] = useState<GamePace>('normal');
   const [discardOpen, setDiscardOpen] = useState(false);
   const [codexOpen, setCodexOpen] = useState(false);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
+  const [tutorialDone, setTutorialDone] = useState<boolean>(() => readTutorialDone());
   const [inspected, setInspected] = useState<InspectedInfo | null>(null);
   const [selectedHandCardUid, setSelectedHandCardUid] = useState<string | null>(null);
   const [selectedBoardCard, setSelectedBoardCard] = useState<{ uid: string; locIndex: number } | null>(null);
@@ -614,14 +637,51 @@ export function App() {
     ? 'Resolving cards…'
     : 'Drag or tap cards to play';
 
+  const handleSkipTutorial = useCallback(() => {
+    setTutorialDone(true);
+    writeTutorialDone(true);
+  }, []);
+
+  const handleReplayTutorial = useCallback(() => {
+    setTutorialDone(false);
+    writeTutorialDone(false);
+    showToast('Guided tips turned back on!', 1600);
+  }, [showToast]);
+
+  // Mark tutorial completed once the player reaches the end of their first match
+  useEffect(() => {
+    if (state.phase === 'post_round' && !tutorialDone) {
+      writeTutorialDone(true);
+    }
+  }, [state.phase, tutorialDone]);
+
+  const coachMarkText: string | null =
+    tutorialDone || tutorialOpen || discardOpen || codexOpen || Boolean(inspected)
+      ? null
+      : state.phase === 'starting_hand'
+      ? "These 3 animals are yours to start. Tap Start Round 1 Draft when you're ready."
+      : state.phase === 'draft' &&
+        state.round === 1 &&
+        state.draft &&
+        state.draft.pickIndex < 2 &&
+        !isAiThinking
+      ? 'Pick 1 animal to add to your hand. Your opponent picks 1 next, and the leftover card goes to Discard.'
+      : state.phase === 'planning' && state.round === 1
+      ? state.turnHistory.length > 0 || state.energyRemaining[viewer] === 0
+        ? "Ready? Press End Turn to flip both players' cards."
+        : 'You have 1 Energy right now. Drag a glowing card into an area — or tap it, then tap an area. Changed your mind? Drag it back or press Undo.'
+      : state.phase === 'planning' && state.round === 3 && hasSneakyAvailable
+      ? 'Your Sneaky animal can move to another area once this round — drag it to a new lane!'
+      : null;
+
   return (
     <div className="h-dvh w-screen overflow-hidden flex flex-col arena-bg arena-grain relative select-none">
       {/* Top HUD */}
-      <header className="shrink-0 h-11 sm:h-12 px-2 sm:px-3 flex items-center justify-between gap-1.5 border-b border-[#c49c54]/30 bg-black/35 backdrop-blur-sm z-20">
+      <header className="shrink-0 h-11 sm:h-12 px-1.5 sm:px-3 flex items-center justify-between gap-1 sm:gap-1.5 border-b border-[#c49c54]/30 bg-black/35 backdrop-blur-sm z-20">
         {/* Left: Brand & Round */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <span
-            className="sm:hidden inline-flex items-center justify-center w-7 h-7 rounded-md brass-frame text-[#1b1204] text-[10px] font-black tracking-tight"
+            className="sm:hidden inline-flex items-center justify-center w-[26px] h-[26px] rounded-md brass-frame text-[#1b1204] text-[9.5px] font-black tracking-tight"
             style={{ fontFamily: 'var(--font-display)' }}
             aria-label="Wild Clash"
           >
@@ -634,7 +694,7 @@ export function App() {
             Wild Clash
           </span>
           <span
-            className="shrink-0 px-1.5 sm:px-2 py-0.5 rounded-md bg-white/10 border border-white/15 text-[10px] sm:text-xs font-extrabold text-amber-200 leading-none"
+            className="shrink-0 px-1.5 sm:px-2 py-0.5 rounded-md bg-white/10 border border-white/15 text-[9.5px] sm:text-xs font-extrabold text-amber-200 leading-none"
             style={{ fontFamily: 'var(--font-cond)' }}
           >
             R{state.round}/4
@@ -643,14 +703,16 @@ export function App() {
 
         {/* Center: Reveal Priority Badge */}
         <div
-          className={`shrink-0 inline-flex items-center gap-1 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full border text-[10px] sm:text-xs font-extrabold uppercase tracking-wide ${
+          title="Flips first this round"
+          aria-label={`${priorityLabel} — flips first this round`}
+          className={`shrink-0 inline-flex items-center gap-1 px-1.5 sm:px-3 py-0.5 sm:py-1 rounded-full border text-[9.5px] sm:text-xs font-extrabold uppercase tracking-wide ${
             state.revealPriority === viewer
               ? 'bg-gradient-to-r from-amber-500/30 to-yellow-400/25 border-amber-300/80 text-amber-100 shadow-[0_0_12px_rgba(245,197,79,0.28)]'
               : 'bg-white/8 border-white/15 text-white/75'
           }`}
           style={{ fontFamily: 'var(--font-cond)' }}
         >
-          <Crown className="w-3 h-3 text-amber-300 shrink-0" fill="#fbbf24" />
+          <Crown className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-300 shrink-0" fill="#fbbf24" />
           <span className="sm:hidden whitespace-nowrap">
             {state.mode === 'ai'
               ? state.revealPriority === 'p1'
@@ -663,13 +725,13 @@ export function App() {
           <span className="hidden sm:inline whitespace-nowrap">{priorityLabel}</span>
         </div>
 
-        {/* Right: Pace, Discard Pile, Codex, Audio, Menu */}
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        {/* Right: Pace, Discard Pile, Help (?), Codex, Audio, Menu */}
+        <div className="flex items-center gap-[3px] sm:gap-1.5 shrink-0">
           <button
             type="button"
             id="btn-pace-toggle"
             onClick={() => setPace((p) => (p === 'normal' ? 'fast' : 'normal'))}
-            className={`inline-flex items-center gap-0.5 sm:gap-1 h-7 sm:h-8 px-1.5 sm:px-2 rounded-lg border text-[9.5px] sm:text-xs font-bold cursor-pointer transition whitespace-nowrap ${
+            className={`inline-flex items-center gap-0.5 sm:gap-1 h-[26px] sm:h-8 px-1.5 sm:px-2 rounded-lg border text-[9px] sm:text-xs font-bold cursor-pointer transition whitespace-nowrap ${
               pace === 'fast'
                 ? 'bg-sky-500/25 border-sky-300/70 text-sky-100'
                 : 'bg-white/8 hover:bg-white/15 border-white/15 text-[#f0e7d6]'
@@ -679,26 +741,37 @@ export function App() {
           >
             <Gauge className="w-3 h-3 shrink-0" />
             <span className="hidden sm:inline">Pace:</span>
-            <span>{pace === 'normal' ? 'Normal' : 'Fast'}</span>
+            <span>{pace === 'normal' ? 'Norm' : 'Fast'}</span>
           </button>
 
           <button
             type="button"
             id="btn-discard-pile"
             onClick={() => setDiscardOpen(true)}
-            className="inline-flex items-center gap-1 h-7 sm:h-8 px-1.5 sm:px-2 rounded-lg bg-[#2a1f16]/90 hover:bg-[#3a2a1d] border border-amber-500/40 text-amber-100 text-[10px] sm:text-xs font-bold cursor-pointer transition"
+            className="inline-flex items-center gap-0.5 sm:gap-1 h-[26px] sm:h-8 px-1.5 sm:px-2 rounded-lg bg-[#2a1f16]/90 hover:bg-[#3a2a1d] border border-amber-500/40 text-amber-100 text-[9.5px] sm:text-xs font-bold cursor-pointer transition"
             style={{ fontFamily: 'var(--font-cond)' }}
             title="View visible Discard Pile"
           >
-            <Trash2 className="w-3.5 h-3.5 text-amber-300" />
+            <Trash2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-300" />
             <span>{state.discardPile.length}</span>
+          </button>
+
+          <button
+            type="button"
+            id="btn-help-tutorial"
+            onClick={() => setTutorialOpen(true)}
+            className="inline-flex items-center justify-center h-[26px] w-[26px] sm:h-8 sm:w-8 rounded-lg bg-amber-500/18 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 cursor-pointer transition"
+            title="How to Play / Replay Tutorial"
+            aria-label="How to Play"
+          >
+            <HelpCircle className="w-3.5 h-3.5" />
           </button>
 
           <button
             type="button"
             id="btn-codex"
             onClick={() => setCodexOpen(true)}
-            className="inline-flex items-center justify-center h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-white/8 hover:bg-white/15 border border-white/15 text-[#f0e7d6] cursor-pointer transition"
+            className="inline-flex items-center justify-center h-[26px] w-[26px] sm:h-8 sm:w-8 rounded-lg bg-white/8 hover:bg-white/15 border border-white/15 text-[#f0e7d6] cursor-pointer transition"
             title="Open Codex"
             aria-label="Open Codex"
           >
@@ -708,7 +781,7 @@ export function App() {
           <button
             type="button"
             onClick={() => setSoundOn((s) => !s)}
-            className="inline-flex items-center justify-center h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-white/8 hover:bg-white/15 border border-white/15 text-[#f0e7d6] cursor-pointer transition"
+            className="inline-flex items-center justify-center h-[26px] w-[26px] sm:h-8 sm:w-8 rounded-lg bg-white/8 hover:bg-white/15 border border-white/15 text-[#f0e7d6] cursor-pointer transition"
             title="Toggle sound"
             aria-label="Toggle sound"
           >
@@ -721,7 +794,7 @@ export function App() {
               clearTimers();
               setState(createInitialMenuState());
             }}
-            className="inline-flex items-center justify-center h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-white/8 hover:bg-white/15 border border-white/15 text-[#f0e7d6] cursor-pointer transition"
+            className="inline-flex items-center justify-center h-[26px] w-[26px] sm:h-8 sm:w-8 rounded-lg bg-white/8 hover:bg-white/15 border border-white/15 text-[#f0e7d6] cursor-pointer transition"
             title="Main Menu"
             aria-label="Main Menu"
           >
@@ -729,6 +802,42 @@ export function App() {
           </button>
         </div>
       </header>
+
+      {/* First-Match Guided Coach Mark Banner (in-flow during planning so zero board overlap!) */}
+      <AnimatePresence>
+        {coachMarkText && (
+          <motion.div
+            key={coachMarkText}
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            className={
+              state.phase === 'planning'
+                ? 'shrink-0 mx-auto w-[calc(100%-12px)] max-w-[1160px] mt-1 rounded-xl border border-amber-300/70 bg-[#112018]/95 shadow-md px-2.5 sm:px-3 py-1.5 flex items-center justify-between gap-2 z-20'
+                : `fixed left-1/2 -translate-x-1/2 z-[55] w-[94vw] max-w-[540px] rounded-xl border border-amber-300/75 bg-[#112018]/95 backdrop-blur-md shadow-[0_10px_32px_rgba(0,0,0,0.68)] px-3 py-2 flex items-center justify-between gap-2.5 ${
+                    state.phase === 'starting_hand' ? 'top-2.5' : 'top-[50px] sm:top-[54px]'
+                  }`
+            }
+            role="status"
+          >
+            <div className="flex items-start gap-2 min-w-0">
+              <HelpCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300 shrink-0 mt-0.5" />
+              <p className="text-[10.5px] sm:text-xs text-[#fff5e0] leading-snug">
+                {coachMarkText}
+              </p>
+            </div>
+            <button
+              type="button"
+              id="btn-skip-tutorial"
+              onClick={handleSkipTutorial}
+              className="shrink-0 px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider text-amber-200 whitespace-nowrap cursor-pointer transition"
+              style={{ fontFamily: 'var(--font-cond)' }}
+            >
+              Skip Tutorial
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Main 3-Location Side-by-Side Board */}
       <Board
@@ -926,7 +1035,11 @@ export function App() {
 
       {/* Modals & Overlays */}
       {state.phase === 'menu' && (
-        <StartOverlay onStart={handleStart} onOpenCodex={() => setCodexOpen(true)} />
+        <StartOverlay
+          onStart={handleStart}
+          onOpenCodex={() => setCodexOpen(true)}
+          onOpenTutorial={() => setTutorialOpen(true)}
+        />
       )}
 
       {state.phase === 'starting_hand' && (
@@ -980,6 +1093,12 @@ export function App() {
       />
 
       <CodexModal open={codexOpen} onClose={() => setCodexOpen(false)} />
+
+      <TutorialModal
+        open={tutorialOpen}
+        onClose={() => setTutorialOpen(false)}
+        onReplayCoachMarks={handleReplayTutorial}
+      />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { BookOpen, Bot, Crown, Eye, RotateCcw, Shield, Swords, Users } from 'lucide-react';
+import { BookOpen, Bot, Crown, Eye, HelpCircle, RotateCcw, Shield, Swords, Users } from 'lucide-react';
 import type { GameMode, GameState } from '../game/types';
 import { LOCATIONS_BY_ID } from '../data/locations';
 import { FACTIONS } from '../data/animals';
@@ -8,9 +8,14 @@ import { FACTIONS } from '../data/animals';
 interface StartOverlayProps {
   onStart: (mode: GameMode) => void;
   onOpenCodex: () => void;
+  onOpenTutorial: () => void;
 }
 
-export const StartOverlay: React.FC<StartOverlayProps> = ({ onStart, onOpenCodex }) => {
+export const StartOverlay: React.FC<StartOverlayProps> = ({
+  onStart,
+  onOpenCodex,
+  onOpenTutorial,
+}) => {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 arena-bg arena-grain overflow-hidden">
       <motion.div
@@ -84,15 +89,28 @@ export const StartOverlay: React.FC<StartOverlayProps> = ({ onStart, onOpenCodex
             <span>2P Pass &amp; Play</span>
           </button>
 
-          <button
-            type="button"
-            onClick={onOpenCodex}
-            className="w-full flex items-center justify-center gap-2 h-10 rounded-xl bg-white/6 hover:bg-white/12 border border-white/15 text-[#ebe1cd] font-semibold text-xs uppercase tracking-wider transition cursor-pointer"
-            style={{ fontFamily: 'var(--font-cond)' }}
-          >
-            <BookOpen className="w-4 h-4 text-amber-200" />
-            <span>Codex (20 Animals · 6 Locations)</span>
-          </button>
+          <div className="grid grid-cols-2 gap-2 w-full">
+            <button
+              type="button"
+              id="btn-start-how-to-play"
+              onClick={onOpenTutorial}
+              className="flex items-center justify-center gap-1.5 h-10 rounded-xl bg-amber-500/14 hover:bg-amber-500/22 border border-amber-400/45 text-amber-100 font-bold text-xs uppercase tracking-wider transition cursor-pointer"
+              style={{ fontFamily: 'var(--font-cond)' }}
+            >
+              <HelpCircle className="w-4 h-4 text-amber-300" />
+              <span>How to Play</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenCodex}
+              className="flex items-center justify-center gap-1.5 h-10 rounded-xl bg-white/6 hover:bg-white/12 border border-white/15 text-[#ebe1cd] font-semibold text-xs uppercase tracking-wider transition cursor-pointer"
+              style={{ fontFamily: 'var(--font-cond)' }}
+            >
+              <BookOpen className="w-4 h-4 text-amber-200" />
+              <span>Codex (20)</span>
+            </button>
+          </div>
         </div>
 
         {/* Compact rules summary */}
